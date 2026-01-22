@@ -368,43 +368,40 @@ export class SceneManager {
     }
 
     createRobotArm() {
+        // Configuration matching the reference image proportions
         const ARM_CONFIG = {
-            baseHeight: 4,
-            lowerArmLength: 12,
-            upperArmLength: 10
+            baseHeight: 3.5,
+            lowerArmLength: 10,
+            upperArmLength: 9,
+            color: 0x5a6e7c // Grey/Greenish 3D printed plastic color
         };
 
-        // Enhanced Materials - Industrial Robotic Look
-        const brushedMetalMaterial = new THREE.MeshStandardMaterial({
-            color: 0x2a3f5f,
-            roughness: 0.4,
-            metalness: 0.9,
-            envMapIntensity: 1.5
+        // --- Materials ---
+        const plasticMaterial = new THREE.MeshStandardMaterial({
+            color: ARM_CONFIG.color,
+            roughness: 0.8, // Matte look
+            metalness: 0.1,
+            flatShading: true // Enhances the low-poly/3D printed look
         });
 
-        const darkMetalMaterial = new THREE.MeshStandardMaterial({
-            color: 0x1a1f2e,
-            roughness: 0.6,
+        const blackMetalMaterial = new THREE.MeshStandardMaterial({
+            color: 0x111111,
+            roughness: 0.5,
+            metalness: 0.5
+        });
+
+        const boltMaterial = new THREE.MeshStandardMaterial({
+            color: 0x000000,
+            roughness: 0.3,
             metalness: 0.8
         });
 
-        const jointMaterial = new THREE.MeshStandardMaterial({
-            color: 0x0ea5e9,
-            roughness: 0.15,
-            metalness: 0.9,
-            emissive: 0x0ea5e9,
-            emissiveIntensity: 0.4
+        const electronicsMaterial = new THREE.MeshBasicMaterial({
+            color: 0x222222 // Dark interior
         });
 
-        const warningStripeMaterial = new THREE.MeshBasicMaterial({
-            color: 0xfbbf24,
-            side: THREE.DoubleSide
-        });
-
-        const ledMaterial = new THREE.MeshBasicMaterial({
-            color: 0x22c55e,
-            transparent: true,
-            opacity: 0.9
+        const blueLedMaterial = new THREE.MeshBasicMaterial({
+            color: 0x0088ff
         });
 
         // Robot arm hierarchy
@@ -412,227 +409,238 @@ export class SceneManager {
         baseGroup.name = 'robotBase';
         this.scene.add(baseGroup);
 
-        // Industrial Base Platform with details
+        // --- 1. Base Structure (Boxy electronics enclosure) ---
+        // Main block
         const baseMesh = new THREE.Mesh(
-            new THREE.CylinderGeometry(2.5, 3.2, ARM_CONFIG.baseHeight, 32),
-            brushedMetalMaterial
+            new THREE.BoxGeometry(8, 4, 12),
+            plasticMaterial
         );
-        baseMesh.position.y = ARM_CONFIG.baseHeight / 2;
+        baseMesh.position.y = 2; // Half height
         baseMesh.castShadow = true;
         baseMesh.receiveShadow = true;
         baseGroup.add(baseMesh);
 
-        // Base bottom accent
-        const baseBottom = new THREE.Mesh(
-            new THREE.CylinderGeometry(3.2, 3.4, 0.4, 32),
-            darkMetalMaterial
+        // "Cutout" for electronics (Simulated with a smaller inset box)
+        const windowFrame = new THREE.Mesh(
+            new THREE.BoxGeometry(0.5, 3, 6),
+            plasticMaterial
         );
-        baseBottom.position.y = 0.2;
-        baseGroup.add(baseBottom);
+        windowFrame.position.set(4, 2, 0); // Side
+        // baseGroup.add(windowFrame); // Logic gap, let's just put the electronics ON the side
 
-        // Warning stripes on base
-        for (let i = 0; i < 8; i++) {
-            const stripe = new THREE.Mesh(
-                new THREE.BoxGeometry(0.3, ARM_CONFIG.baseHeight - 0.5, 0.05),
-                warningStripeMaterial
-            );
-            const angle = (i / 8) * Math.PI * 2;
-            stripe.position.x = Math.cos(angle) * 2.7;
-            stripe.position.z = Math.sin(angle) * 2.7;
-            stripe.position.y = ARM_CONFIG.baseHeight / 2;
-            stripe.rotation.y = -angle;
-            baseGroup.add(stripe);
-        }
-
-        // LED indicator ring
-        const ledRing = new THREE.Mesh(
-            new THREE.TorusGeometry(2.9, 0.08, 16, 32),
-            ledMaterial
+        // Electronics Window (Visual only)
+        const electronicsWindow = new THREE.Mesh(
+            new THREE.BoxGeometry(0.2, 2.5, 5),
+            new THREE.MeshBasicMaterial({ color: 0x110000 })
         );
-        ledRing.rotation.x = Math.PI / 2;
-        ledRing.position.y = ARM_CONFIG.baseHeight + 0.05;
-        baseGroup.add(ledRing);
+        electronicsWindow.position.set(4.01, 2, 2);
+        baseGroup.add(electronicsWindow);
 
-        // Main power ring glow
-        const powerRing = new THREE.Mesh(
-            new THREE.TorusGeometry(2.6, 0.2, 16, 32),
-            new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.8 })
+        // Add some "Wires" inside the window
+        const wire1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+        wire1.rotation.z = Math.PI / 2;
+        wire1.position.set(4.1, 2.2, 2);
+        baseGroup.add(wire1);
+
+        const wire2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4), new THREE.MeshBasicMaterial({ color: 0xffaa00 }));
+        wire2.rotation.z = Math.PI / 2;
+        wire2.rotation.y = 0.2;
+        wire2.position.set(4.1, 1.8, 2);
+        baseGroup.add(wire2);
+
+        // Blue Status LED
+        const led = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.2, 0.2, 0.1, 16),
+            blueLedMaterial
         );
-        powerRing.rotation.x = Math.PI / 2;
-        powerRing.position.y = ARM_CONFIG.baseHeight + 0.15;
-        baseGroup.add(powerRing);
+        led.rotation.x = Math.PI / 2;
+        led.position.set(0, 2.5, 6.01); // Front face
+        baseGroup.add(led);
 
-        // Shoulder joint assembly (rotates Y)
+        // LED Glow
+        const ledLight = new THREE.PointLight(0x0088ff, 1, 5);
+        ledLight.position.set(0, 2.5, 6.5);
+        baseGroup.add(ledLight);
+
+        // Turntable (Rotates Y)
         const shoulderGroup = new THREE.Group();
         shoulderGroup.name = 'shoulder';
-        shoulderGroup.position.y = ARM_CONFIG.baseHeight;
+        shoulderGroup.position.y = 4.0;
         baseGroup.add(shoulderGroup);
 
-        // Main shoulder sphere
-        const shoulderMesh = new THREE.Mesh(
-            new THREE.SphereGeometry(2, 32, 32),
-            jointMaterial
+        // Shoulder Bracket (U-Shape base)
+        const shoulderBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(3.5, 4, 1, 32),
+            plasticMaterial
         );
-        shoulderMesh.castShadow = true;
-        shoulderGroup.add(shoulderMesh);
+        shoulderBase.position.y = 0.5;
+        shoulderGroup.add(shoulderBase);
 
-        // Shoulder detail rings
-        for (let i = 0; i < 3; i++) {
-            const ring = new THREE.Mesh(
-                new THREE.TorusGeometry(2.1 + i * 0.15, 0.06, 8, 32),
-                darkMetalMaterial
-            );
-            ring.rotation.x = Math.PI / 2;
-            ring.position.y = -0.8 + i * 0.8;
-            shoulderGroup.add(ring);
-        }
+        // Shoulder Uprights
+        const uprightGeom = new THREE.BoxGeometry(1.5, 4, 3);
+        const uprightL = new THREE.Mesh(uprightGeom, plasticMaterial);
+        uprightL.position.set(-1.5, 2.5, 0);
+        shoulderGroup.add(uprightL);
 
-        // Lower arm pivot (rotates X)
+        const uprightR = new THREE.Mesh(uprightGeom, plasticMaterial);
+        uprightR.position.set(1.5, 2.5, 0);
+        shoulderGroup.add(uprightR);
+
+        // --- 2. Lower Arm (Rotates X) ---
         const lowerArmPivot = new THREE.Group();
         lowerArmPivot.name = 'lowerArmPivot';
+        lowerArmPivot.position.y = 3.5; // Pivot height
         shoulderGroup.add(lowerArmPivot);
 
-        // Lower arm main structure
+        // Black Axle Bolt
+        const shoulderBolt = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.6, 0.6, 5, 16),
+            boltMaterial
+        );
+        shoulderBolt.rotation.z = Math.PI / 2;
+        lowerArmPivot.add(shoulderBolt);
+
+        // Main Arm Structure
+        const armWidth = 2.4;
         const lowerArmMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(1.4, ARM_CONFIG.lowerArmLength, 1.4),
-            brushedMetalMaterial
+            new THREE.BoxGeometry(armWidth, ARM_CONFIG.lowerArmLength + 2, 2.5),
+            plasticMaterial
         );
         lowerArmMesh.position.y = ARM_CONFIG.lowerArmLength / 2;
-        lowerArmMesh.castShadow = true;
+        // Chamfer look by adding cylinder at top
+        const elbowCyl = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.25, 1.25, armWidth, 16),
+            plasticMaterial
+        );
+        elbowCyl.rotation.z = Math.PI / 2;
+        elbowCyl.position.y = ARM_CONFIG.lowerArmLength;
+        lowerArmMesh.add(elbowCyl);
+
         lowerArmPivot.add(lowerArmMesh);
 
-        // Lower arm side panels
-        const sidePanelGeometry = new THREE.BoxGeometry(0.05, ARM_CONFIG.lowerArmLength - 1, 1.2);
-        const leftPanel = new THREE.Mesh(sidePanelGeometry, darkMetalMaterial);
-        leftPanel.position.set(-0.7, ARM_CONFIG.lowerArmLength / 2, 0);
-        lowerArmPivot.add(leftPanel);
-
-        const rightPanel = new THREE.Mesh(sidePanelGeometry, darkMetalMaterial);
-        rightPanel.position.set(0.7, ARM_CONFIG.lowerArmLength / 2, 0);
-        lowerArmPivot.add(rightPanel);
-
-        // Lower arm warning stripes
-        for (let i = 0; i < 3; i++) {
-            const stripe = new THREE.Mesh(
-                new THREE.BoxGeometry(1.5, 0.3, 0.05),
-                warningStripeMaterial
-            );
-            stripe.position.y = 2 + i * 3.5;
-            stripe.position.z = 0.71;
-            lowerArmPivot.add(stripe);
-        }
-
-        // LED indicators on lower arm
-        for (let i = 0; i < 4; i++) {
-            const led = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.1, 0.1, 0.05, 16),
-                ledMaterial
-            );
-            led.rotation.x = Math.PI / 2;
-            led.position.set(0.5, 1.5 + i * 3, 0.72);
-            lowerArmPivot.add(led);
-        }
-
-        // Elbow joint assembly
+        // --- 3. Elbow / Upper Arm (Rotates X) ---
         const elbowGroup = new THREE.Group();
         elbowGroup.name = 'elbow';
         elbowGroup.position.y = ARM_CONFIG.lowerArmLength;
         lowerArmPivot.add(elbowGroup);
 
-        const elbowMesh = new THREE.Mesh(
-            new THREE.SphereGeometry(1.6, 32, 32),
-            jointMaterial
+        // Axle Bolt
+        const elbowBolt = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.5, 0.5, armWidth + 0.5, 16),
+            boltMaterial
         );
-        elbowMesh.castShadow = true;
-        elbowGroup.add(elbowMesh);
+        elbowBolt.rotation.z = Math.PI / 2;
+        elbowGroup.add(elbowBolt);
 
-        // Elbow mechanical details
-        const elbowRing1 = new THREE.Mesh(
-            new THREE.TorusGeometry(1.7, 0.08, 8, 32),
-            darkMetalMaterial
-        );
-        elbowRing1.rotation.x = Math.PI / 2;
-        elbowGroup.add(elbowRing1);
-
-        const elbowRing2 = new THREE.Mesh(
-            new THREE.TorusGeometry(1.5, 0.06, 8, 32),
-            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-        );
-        elbowRing2.rotation.x = Math.PI / 2;
-        elbowRing2.position.y = 0.1;
-        elbowGroup.add(elbowRing2);
-
-        // Upper arm pivot (rotates X)
         const upperArmPivot = new THREE.Group();
         upperArmPivot.name = 'upperArmPivot';
         elbowGroup.add(upperArmPivot);
 
-        // Upper arm sleeker design
+        // Upper Arm Structure (Slightly thinner)
         const upperArmMesh = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.55, 0.7, ARM_CONFIG.upperArmLength, 32),
-            brushedMetalMaterial
+            new THREE.BoxGeometry(2, ARM_CONFIG.upperArmLength + 1, 2),
+            plasticMaterial
         );
         upperArmMesh.position.y = ARM_CONFIG.upperArmLength / 2;
-        upperArmMesh.castShadow = true;
         upperArmPivot.add(upperArmMesh);
 
-        // Upper arm accent rings
-        for (let i = 0; i < 2; i++) {
-            const ring = new THREE.Mesh(
-                new THREE.TorusGeometry(0.72, 0.05, 8, 32),
-                darkMetalMaterial
-            );
-            ring.rotation.x = Math.PI / 2;
-            ring.position.y = 3 + i * 4;
-            upperArmPivot.add(ring);
-        }
+        // --- 4. Gripper End Effector ---
+        // Wrist/Hand Mount
+        const wristGroup = new THREE.Group();
+        wristGroup.position.y = ARM_CONFIG.upperArmLength;
+        upperArmPivot.add(wristGroup);
 
-        // End effector - robotic gripper look
-        const endEffectorBase = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.8, 0.6, 1.2, 32),
-            jointMaterial
+        // Wrist Servo Block
+        const servoBlock = new THREE.Mesh(
+            new THREE.BoxGeometry(3, 4, 3.5),
+            plasticMaterial
         );
-        endEffectorBase.position.y = ARM_CONFIG.upperArmLength;
-        endEffectorBase.castShadow = true;
-        upperArmPivot.add(endEffectorBase);
+        servoBlock.position.y = 1;
+        servoBlock.rotation.x = Math.PI / 4; // Angled down like in the picture
+        wristGroup.add(servoBlock);
 
-        // Gripper jaws
-        const gripperGeom = new THREE.BoxGeometry(0.3, 0.8, 0.1);
-        const gripperMat = new THREE.MeshStandardMaterial({
-            color: 0x1a1f2e,
-            metalness: 0.9,
-            roughness: 0.3
-        });
-
-        const gripper1 = new THREE.Mesh(gripperGeom, gripperMat);
-        gripper1.position.set(0.4, ARM_CONFIG.upperArmLength - 0.6, 0);
-        upperArmPivot.add(gripper1);
-
-        const gripper2 = new THREE.Mesh(gripperGeom, gripperMat);
-        gripper2.position.set(-0.4, ARM_CONFIG.upperArmLength - 0.6, 0);
-        upperArmPivot.add(gripper2);
-
-        // End effector LED ring
-        const endLedRing = new THREE.Mesh(
-            new THREE.TorusGeometry(0.85, 0.06, 16, 32),
-            new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        // Gripper Rails
+        const rail = new THREE.Mesh(
+            new THREE.BoxGeometry(4, 0.5, 1),
+            blackMetalMaterial
         );
-        endLedRing.rotation.x = Math.PI / 2;
-        endLedRing.position.y = ARM_CONFIG.upperArmLength + 0.6;
-        upperArmPivot.add(endLedRing);
+        rail.position.set(0, 2.5, 1.5);
+        rail.rotation.x = Math.PI / 4;
+        wristGroup.add(rail);
 
-        // Bright point light at end effector
-        const effectorLight = new THREE.PointLight(0x38bdf8, 2, 12);
-        effectorLight.position.y = ARM_CONFIG.upperArmLength;
-        upperArmPivot.add(effectorLight);
+        // Jaws
+        const jawGeom = new THREE.BoxGeometry(1, 1.5, 2.5);
+        const padGeom = new THREE.BoxGeometry(0.2, 1.5, 2.5);
+
+        // Left Jaw
+        const leftJaw = new THREE.Group();
+        const lJawBlock = new THREE.Mesh(jawGeom, plasticMaterial);
+        const lJawPad = new THREE.Mesh(padGeom, new THREE.MeshBasicMaterial({ color: 0x333333 }));
+        lJawPad.position.x = 0.5;
+        leftJaw.add(lJawBlock);
+        leftJaw.add(lJawPad);
+
+        // Initial position (Open)
+        leftJaw.position.set(-1.0, 2.0, 1.8);
+        leftJaw.rotation.x = Math.PI / 4;
+        wristGroup.add(leftJaw);
+
+        // Right Jaw
+        const rightJaw = new THREE.Group();
+        const rJawBlock = new THREE.Mesh(jawGeom, plasticMaterial);
+        const rJawPad = new THREE.Mesh(padGeom, new THREE.MeshBasicMaterial({ color: 0x333333 }));
+        rJawPad.position.x = -0.5;
+        rightJaw.add(rJawBlock);
+        rightJaw.add(rJawPad);
+
+        rightJaw.position.set(1.0, 2.0, 1.8);
+        rightJaw.rotation.x = Math.PI / 4;
+        wristGroup.add(rightJaw);
+
+        // Rubber Band (Visual)
+        const rubberBand = new THREE.Mesh(
+            new THREE.TorusGeometry(1.5, 0.05, 8, 32),
+            new THREE.MeshBasicMaterial({ color: 0xffffaa })
+        );
+        rubberBand.position.set(0, 1.5, 2.2);
+        rubberBand.rotation.x = Math.PI / 4;
+        rubberBand.scale.y = 0.5;
+        wristGroup.add(rubberBand);
 
         this.robotArm = {
             base: baseGroup,
             shoulder: shoulderGroup,
             lowerArmPivot,
             elbow: elbowGroup,
-            upperArmPivot
+            upperArmPivot,
+            wrist: wristGroup,
+            gripper: {
+                left: leftJaw,
+                right: rightJaw
+            }
         };
+    }
+
+    updateWristGlobal(targetGlobalQuaternion) {
+        if (!this.robotArm || !this.robotArm.wrist) return;
+
+        const wrist = this.robotArm.wrist;
+
+        // Ensure parents matrices are updated to get correct world orientation
+        wrist.parent.updateWorldMatrix(true, false);
+
+        // Get parent's world quaternion
+        const parentQuaternion = new THREE.Quaternion();
+        wrist.parent.getWorldQuaternion(parentQuaternion);
+
+        // Calculate inverse of parent rotation
+        const inverseParent = parentQuaternion.clone().invert();
+
+        // Apply inverse parent rotation to target global rotation
+        // local = parent_inverse * global
+        const localQuaternion = inverseParent.multiply(targetGlobalQuaternion);
+
+        wrist.quaternion.copy(localQuaternion);
     }
 
     createTargetMarker() {
@@ -676,6 +684,35 @@ export class SceneManager {
         this.robotArm.shoulder.rotation.y = angles.base;
         this.robotArm.lowerArmPivot.rotation.x = angles.shoulder;
         this.robotArm.upperArmPivot.rotation.x = angles.elbow;
+    }
+
+    updateGripper(openAmount) {
+        // openAmount: 0 (Closed) to 1 (Open)
+        if (!this.robotArm || !this.robotArm.gripper) return;
+
+        const maxOffset = 1.0;
+        const minOffset = 0.3;
+
+        const currentOffset = minOffset + (openAmount * (maxOffset - minOffset));
+
+        this.robotArm.gripper.left.position.x = -currentOffset;
+        this.robotArm.gripper.right.position.x = currentOffset;
+    }
+
+    // Deprecated finger update, redirected to gripper
+    updateFingers(fingerAngles) {
+        // Use Index-Thumb distance proxy or just thumb curl to trigger gripper
+        // If index curl + thumb curl > threshold -> Close gripper
+        // Or simply map pinch strength
+
+        // Simple logic: Use Index Proximal bend as gripper control
+        // Straight (0) = Open, Bent (1) = Closed
+        if (fingerAngles.index) {
+            // Invert logic: Bent (1) should be Closed (0 openAmount)
+            // Straight (0) should be Open (1 openAmount)
+            const openAmount = 1.0 - fingerAngles.index.proximal;
+            this.updateGripper(openAmount);
+        }
     }
 
     updateTargetMarker(position) {
